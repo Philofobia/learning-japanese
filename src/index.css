@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  /* surfaces & text */
+  --color-background: #f6f4ef;
+  --color-foreground: #1c1b19;
+  --color-card: #fffdf8;
+  --color-card-foreground: #1c1b19;
+  --color-muted: #ece8df;
+  --color-muted-foreground: #6f6a60;
+  --color-border: #ddd7ca;
+  --color-input: #ddd7ca;
+  --color-ring: #c1453a;
+
+  /* brand / accent */
+  --color-primary: #c1453a; /* vermilion */
+  --color-primary-foreground: #fffdf8;
+  --color-accent: #2f5d62; /* deep teal, secondary accent */
+  --color-accent-foreground: #fffdf8;
+
+  /* feedback */
+  --color-success: #3c822f;
+  --color-error: #db3339;
+
+  /* radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+
+  /* motion */
+  --ease-soft: cubic-bezier(0.3, 1, 0.5, 1);
+  --duration-fast: 180ms;
+  --duration-standard: 320ms;
+
+  /* type */
+  --font-sans:
+    "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, -apple-system,
+    sans-serif;
+  --font-jp:
+    "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui,
+    sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* 3D card-flip helpers used by the memory game */
+@utility perspective-card {
+  perspective: 1000px;
+}
+@utility preserve-3d {
+  transform-style: preserve-3d;
+}
+@utility backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+@utility rotate-y-180 {
+  transform: rotateY(180deg);
+}
