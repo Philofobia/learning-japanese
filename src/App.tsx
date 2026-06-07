@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { MemoryGame } from "@/features/games/memory/MemoryGame";
+import { TypingGame } from "@/features/games/typing/TypingGame";
 import type { GameId } from "@/games/registry";
 
 type Route = { name: "home" } | { name: "game"; game: GameId };
@@ -13,6 +14,10 @@ function App() {
 
   if (route.name === "game" && route.game === "memory") {
     return <MemoryGame onExit={goHome} />;
+  }
+
+  if (route.name === "game" && route.game === "typing") {
+    return <TypingGame onExit={goHome} />;
   }
 
   return <HomeScreen onLaunch={(game) => setRoute({ name: "game", game })} />;

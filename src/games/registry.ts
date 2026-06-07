@@ -35,6 +35,6 @@ export const GAMES: GameMeta[] = [
     titleKey: "game.typing.title",
     descKey: "game.typing.desc",
     emoji: "⌨️",
-    available: false,
+    available: true,
   },
 ];
