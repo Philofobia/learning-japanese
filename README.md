@@ -11,8 +11,21 @@ remembered across visits).
 - **Memory Match** ✅ — flip cards to pair the same sound across two scripts
   (hiragana ↔ katakana, hiragana ↔ romaji, katakana ↔ romaji, or mixed).
   Configurable board size and per-character emoji **mnemonics**.
-- **Kanji Quiz** 🔜 — _coming soon_
-- **Speed Typing** 🔜 — _coming soon_
+- **Speed Typing** ✅ — see a kana, type its romaji. Choose the kana sets,
+  the script (hiragana / katakana / both) and the round length (10/25/50 or
+  unlimited). Accepts Kunrei/wāpuro spellings; live speed & accuracy.
+- **Kanji Quiz** ✅ — see a word + its meaning, type the reading in **romaji or
+  kana** (hiragana/katakana, long vowels optional). Vocabulary is the
+  **Kaishi 1.5k** deck; pick the frequency pool (top 300 / 750 / all 1500) and
+  round length.
+
+### Vocabulary data
+
+The Kanji Quiz uses the [Kaishi 1.5k](https://github.com/donkuri/Kaishi) Anki
+deck (v2.4.1). The word list is extracted into `public/kaishi.json` by
+`scripts/build-kaishi.mjs` (see the header in that file to regenerate it for a
+new deck version). Meanings are in English. Audio/images from the deck are not
+used.
 
 ## Getting started
 

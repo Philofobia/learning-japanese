@@ -28,7 +28,7 @@ export const GAMES: GameMeta[] = [
     titleKey: "game.kanji.title",
     descKey: "game.kanji.desc",
     emoji: "🀄",
-    available: false,
+    available: true,
   },
   {
     id: "typing",
