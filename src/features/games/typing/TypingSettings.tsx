@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowLeft, Infinity as InfinityIcon } from "lucide-react";
+import { ArrowLeft, BarChart3, Infinity as InfinityIcon, Skull } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,24 +23,35 @@ const SCRIPT_OPTIONS: { value: TypingScript; labelKey: TranslationKey }[] = [
 
 interface TypingSettingsProps {
   onStart: (settings: TypingSettings) => void;
+  onShowProfile: () => void;
   onBack: () => void;
 }
 
-export function TypingSettingsScreen({ onStart, onBack }: TypingSettingsProps) {
+export function TypingSettingsScreen({
+  onStart,
+  onShowProfile,
+  onBack,
+}: TypingSettingsProps) {
   const { t } = useTranslation();
   const [settings, setSettings] =
     React.useState<TypingSettings>(DEFAULT_TYPING_SETTINGS);
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("common.back")}
-      </button>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t("common.back")}
+        </button>
+        <Button variant="secondary" size="sm" onClick={onShowProfile}>
+          <BarChart3 className="h-4 w-4" />
+          {t("typing.settings.profile")}
+        </Button>
+      </div>
 
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
         {t("typing.settings.title")}
@@ -83,7 +94,14 @@ export function TypingSettingsScreen({ onStart, onBack }: TypingSettingsProps) {
                 <OptionPill
                   key={String(len)}
                   active={settings.length === len}
-                  onClick={() => setSettings((s) => ({ ...s, length: len }))}
+                  onClick={() =>
+                    setSettings((s) => ({
+                      ...s,
+                      length: len,
+                      // sudden death only applies to unlimited
+                      suddenDeath: len === "unlimited" ? s.suddenDeath : false,
+                    }))
+                  }
                 >
                   {len === "unlimited" ? (
                     <span className="inline-flex items-center gap-1.5">
@@ -97,6 +115,31 @@ export function TypingSettingsScreen({ onStart, onBack }: TypingSettingsProps) {
               ))}
             </div>
           </fieldset>
+
+          {/* sudden death — unlimited only */}
+          {settings.length === "unlimited" && (
+            <fieldset>
+              <legend className="mb-1 text-sm font-medium">
+                {t("typing.settings.suddenDeath")}
+              </legend>
+              <p className="mb-3 text-sm text-muted-foreground">
+                {t("typing.settings.suddenDeath.hint")}
+              </p>
+              <OptionPill
+                active={settings.suddenDeath}
+                onClick={() =>
+                  setSettings((s) => ({ ...s, suddenDeath: !s.suddenDeath }))
+                }
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Skull className="h-4 w-4" />
+                  {settings.suddenDeath
+                    ? t("typing.settings.suddenDeath.on")
+                    : t("typing.settings.suddenDeath.off")}
+                </span>
+              </OptionPill>
+            </fieldset>
+          )}
         </CardContent>
       </Card>
 

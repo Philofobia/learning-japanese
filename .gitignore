@@ -28,6 +28,12 @@ CLAUDE.md
 .claude/
 .cursor/
 
+# Design docs / specs (local working notes)
+docs/
+
+# Exported player profiles
+kana-quest-profile*.txt
+
 # Browser-automation / test artifacts
 .playwright-mcp/
 screenshots/

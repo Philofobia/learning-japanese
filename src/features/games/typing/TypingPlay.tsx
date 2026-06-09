@@ -1,10 +1,11 @@
 import * as React from "react";
-import { ArrowLeft, RotateCcw, Settings2, SkipForward, Flag } from "lucide-react";
+import { ArrowLeft, RotateCcw, Settings2, SkipForward, Flag, BarChart3 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/cn";
 
+import { recordRound, type RoundResult } from "./profile";
 import { useTypingGame } from "./useTypingGame";
 import type { TypingSettings } from "./types";
 
@@ -19,10 +20,16 @@ function formatTime(total: number): string {
 interface TypingPlayProps {
   settings: TypingSettings;
   onChangeSettings: () => void;
+  onShowProfile: () => void;
   onExit: () => void;
 }
 
-export function TypingPlay({ settings, onChangeSettings, onExit }: TypingPlayProps) {
+export function TypingPlay({
+  settings,
+  onChangeSettings,
+  onShowProfile,
+  onExit,
+}: TypingPlayProps) {
   const { t } = useTranslation();
   const game = useTypingGame(settings);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -32,17 +39,26 @@ export function TypingPlay({ settings, onChangeSettings, onExit }: TypingPlayPro
     if (!game.isFinished) inputRef.current?.focus();
   }, [game.question, game.isFinished]);
 
+  // persist the round's stats exactly once when it finishes (StrictMode-safe)
+  const recordedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!game.isFinished) recordedRef.current = false;
+  }, [game.isFinished]);
+  React.useEffect(() => {
+    const r = game.result;
+    if (!r || recordedRef.current) return;
+    recordedRef.current = true;
+    if (r.correct + r.wrong + r.skipped > 0) recordRound(r);
+  }, [game.result]);
+
   if (game.isFinished) {
     return (
       <Results
-        correct={game.correct}
-        skipped={game.skipped}
-        mistakes={game.mistakes}
-        seconds={game.seconds}
-        speed={game.speed}
+        result={game.result}
         formatTime={formatTime}
         onAgain={game.reset}
         onChangeSettings={onChangeSettings}
+        onShowProfile={onShowProfile}
         onExit={onExit}
       />
     );
@@ -50,8 +66,8 @@ export function TypingPlay({ settings, onChangeSettings, onExit }: TypingPlayPro
 
   const progressLabel =
     game.total === null
-      ? String(game.answered)
-      : `${game.answered}/${game.total}`;
+      ? String(game.correct)
+      : `${game.correct}/${game.total}`;
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-6 sm:py-8">
@@ -78,6 +94,12 @@ export function TypingPlay({ settings, onChangeSettings, onExit }: TypingPlayPro
         <Stat label={t("typing.hud.time")} value={formatTime(game.seconds)} />
         <Stat label={t("typing.hud.speed")} value={String(game.speed)} />
       </div>
+
+      {settings.length === "unlimited" && settings.suddenDeath && (
+        <p className="mb-4 text-center text-sm font-medium text-error">
+          {t("typing.play.suddenDeath")}
+        </p>
+      )}
 
       {/* prompt */}
       <div className="flex flex-1 flex-col items-center justify-center gap-8 pb-6">
@@ -145,46 +167,52 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function Results({
-  correct,
-  skipped,
-  mistakes,
-  seconds,
-  speed,
+  result,
   formatTime,
   onAgain,
   onChangeSettings,
+  onShowProfile,
   onExit,
 }: {
-  correct: number;
-  skipped: number;
-  mistakes: number;
-  seconds: number;
-  speed: number;
+  result: RoundResult | null;
   formatTime: (n: number) => string;
   onAgain: () => void;
   onChangeSettings: () => void;
+  onShowProfile: () => void;
   onExit: () => void;
 }) {
   const { t } = useTranslation();
-  const answered = correct + skipped;
-  const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+  if (!result) return null;
+
+  const { correct, wrong, skipped, seconds, speed, suddenDeath } = result;
+  const attempts = correct + wrong;
+  const accuracy = attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col items-center justify-center px-4 py-12 text-center">
       <h1 className="text-2xl font-semibold">{t("typing.results.title")}</h1>
+      {suddenDeath && (
+        <p className="mt-2 text-sm font-medium text-error">
+          {t("typing.results.survivedLabel", { count: correct })}
+        </p>
+      )}
       <div className="mt-6 grid w-full grid-cols-2 gap-3">
         <Stat label={t("typing.hud.correct")} value={String(correct)} />
         <Stat label={t("typing.results.accuracy")} value={`${accuracy}%`} />
         <Stat label={t("typing.hud.speed")} value={String(speed)} />
         <Stat label={t("typing.hud.time")} value={formatTime(seconds)} />
         <Stat label={t("typing.results.skipped")} value={String(skipped)} />
-        <Stat label={t("typing.results.typos")} value={String(mistakes)} />
+        <Stat label={t("typing.results.errors")} value={String(wrong)} />
       </div>
 
       <div className="mt-8 flex w-full flex-col gap-2">
         <Button size="lg" onClick={onAgain}>
           <RotateCcw className="h-4 w-4" />
           {t("typing.results.again")}
+        </Button>
+        <Button variant="secondary" onClick={onShowProfile}>
+          <BarChart3 className="h-4 w-4" />
+          {t("typing.results.viewProfile")}
         </Button>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={onChangeSettings}>

@@ -3,7 +3,11 @@ import * as React from "react";
 import { kanaInRows, type Kana } from "@/data/kana";
 
 import { isCorrect, isPrefixOfAnswer } from "./romaji";
+import type { KanaStat, RoundResult } from "./profile";
 import type { TypingSettings } from "./types";
+
+/** How long the input flashes red on an error before advancing (ms). */
+const ERROR_FLASH_MS = 350;
 
 export interface TypingQuestion {
   kana: Kana;
@@ -15,17 +19,18 @@ export interface TypingGameState {
   input: string;
   onInput: (value: string) => void;
   correct: number;
+  wrong: number;
   skipped: number;
-  mistakes: number;
-  answered: number;
-  /** Target number of kana, or null when unlimited. */
+  /** Target number of correct answers, or null when unlimited. */
   total: number | null;
   seconds: number;
   /** kana answered correctly per minute. */
   speed: number;
   isFinished: boolean;
-  /** Current input can no longer become a correct answer. */
+  /** Input just hit a wrong answer and is flashing red before advancing. */
   isError: boolean;
+  /** Non-null once the round is finished; the round's contribution to stats. */
+  result: RoundResult | null;
   skip: () => void;
   finish: () => void;
   reset: () => void;
@@ -35,6 +40,7 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
   const pool = React.useMemo(() => kanaInRows(settings.rows), [settings.rows]);
 
   const total = settings.length === "unlimited" ? null : settings.length;
+  const suddenDeath = settings.length === "unlimited" && settings.suddenDeath;
 
   const pickQuestion = React.useCallback(
     (prevRomaji?: string): TypingQuestion => {
@@ -59,29 +65,55 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
   );
   const [input, setInput] = React.useState("");
   const [correct, setCorrect] = React.useState(0);
+  const [wrong, setWrong] = React.useState(0);
   const [skipped, setSkipped] = React.useState(0);
-  const [mistakes, setMistakes] = React.useState(0);
   const [seconds, setSeconds] = React.useState(0);
   const [isFinished, setIsFinished] = React.useState(false);
+  const [flashing, setFlashing] = React.useState(false);
+  const [maxStreak, setMaxStreak] = React.useState(0);
+  const [kanaStats, setKanaStats] = React.useState<Record<string, KanaStat>>({});
 
-  // tracks whether the previous keystroke had already left the "valid prefix"
-  // path, so one typo isn't counted many times
-  const wasErrorRef = React.useRef(false);
+  // current consecutive-correct run — only ever touched in event handlers, so
+  // it can stay a ref (never read during render, never mutated in an updater)
+  const streakRef = React.useRef(0);
+  const flashTimer = React.useRef<number | null>(null);
 
-  const answered = correct + skipped;
-  const isError = !!question && input.length > 0 && !isPrefixOfAnswer(question.kana, input);
   const speed = seconds > 0 ? Math.round((correct / seconds) * 60) : 0;
 
+  const bumpKana = React.useCallback((romaji: string, success: boolean) => {
+    setKanaStats((prev) => {
+      const cur = prev[romaji] ?? { correct: 0, attempts: 0 };
+      return {
+        ...prev,
+        [romaji]: {
+          correct: cur.correct + (success ? 1 : 0),
+          attempts: cur.attempts + 1,
+        },
+      };
+    });
+  }, []);
+
+  const clearFlashTimer = React.useCallback(() => {
+    if (flashTimer.current !== null) {
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = null;
+    }
+  }, []);
+
   const reset = React.useCallback(() => {
-    wasErrorRef.current = false;
+    clearFlashTimer();
+    streakRef.current = 0;
+    setMaxStreak(0);
+    setKanaStats({});
+    setFlashing(false);
     setQuestion(pickQuestion());
     setInput("");
     setCorrect(0);
+    setWrong(0);
     setSkipped(0);
-    setMistakes(0);
     setSeconds(0);
     setIsFinished(false);
-  }, [pickQuestion]);
+  }, [pickQuestion, clearFlashTimer]);
 
   // timer ticks from when the round loads until it finishes
   React.useEffect(() => {
@@ -90,11 +122,13 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
     return () => window.clearInterval(id);
   }, [isFinished]);
 
+  // tidy up a pending flash timer if the component unmounts mid-flash
+  React.useEffect(() => clearFlashTimer, [clearFlashTimer]);
+
   const advance = React.useCallback(
-    (nextAnswered: number, prevRomaji: string) => {
+    (nextCorrect: number, prevRomaji: string) => {
       setInput("");
-      wasErrorRef.current = false;
-      if (total !== null && nextAnswered >= total) {
+      if (total !== null && nextCorrect >= total) {
         setIsFinished(true);
         setQuestion(null);
       } else {
@@ -106,51 +140,99 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
 
   const onInput = React.useCallback(
     (value: string) => {
-      if (isFinished || !question) return;
+      if (isFinished || !question || flashing) return;
 
       if (isCorrect(question.kana, value)) {
+        bumpKana(question.kana.romaji, true);
+        streakRef.current += 1;
+        const streak = streakRef.current;
+        setMaxStreak((m) => (streak > m ? streak : m));
         const nextCorrect = correct + 1;
         setCorrect(nextCorrect);
-        advance(nextCorrect + skipped, question.kana.romaji);
+        advance(nextCorrect, question.kana.romaji);
         return;
       }
 
       setInput(value);
-      const stillValid = isPrefixOfAnswer(question.kana, value);
-      if (!stillValid && value.length > 0) {
-        if (!wasErrorRef.current) setMistakes((m) => m + 1);
-        wasErrorRef.current = true;
-      } else {
-        wasErrorRef.current = false;
-      }
+
+      // still a valid prefix → let the player keep typing
+      if (value.length === 0 || isPrefixOfAnswer(question.kana, value)) return;
+
+      // wrong answer: count it, flash red, then end (sudden death) or move on
+      bumpKana(question.kana.romaji, false);
+      streakRef.current = 0;
+      setWrong((w) => w + 1);
+      setFlashing(true);
+
+      const prevRomaji = question.kana.romaji;
+      flashTimer.current = window.setTimeout(() => {
+        flashTimer.current = null;
+        setFlashing(false);
+        setInput("");
+        if (suddenDeath) {
+          setIsFinished(true);
+          setQuestion(null);
+        } else {
+          setQuestion(pickQuestion(prevRomaji));
+        }
+      }, ERROR_FLASH_MS);
     },
-    [isFinished, question, correct, skipped, advance],
+    [isFinished, question, flashing, correct, advance, bumpKana, suddenDeath, pickQuestion],
   );
 
   const skip = React.useCallback(() => {
-    if (isFinished || !question) return;
-    const nextSkipped = skipped + 1;
-    setSkipped(nextSkipped);
-    advance(correct + nextSkipped, question.kana.romaji);
-  }, [isFinished, question, skipped, correct, advance]);
+    if (isFinished || !question || flashing) return;
+    streakRef.current = 0;
+    setSkipped((s) => s + 1);
+    // skips re-roll without counting toward the target (must get it right)
+    advance(correct, question.kana.romaji);
+  }, [isFinished, question, flashing, correct, advance]);
 
   const finish = React.useCallback(() => {
+    clearFlashTimer();
+    setFlashing(false);
     setIsFinished(true);
-  }, []);
+  }, [clearFlashTimer]);
+
+  const result = React.useMemo<RoundResult | null>(() => {
+    if (!isFinished) return null;
+    return {
+      length: settings.length,
+      suddenDeath,
+      correct,
+      wrong,
+      skipped,
+      seconds,
+      speed,
+      maxStreak,
+      kana: kanaStats,
+    };
+  }, [
+    isFinished,
+    settings.length,
+    suddenDeath,
+    correct,
+    wrong,
+    skipped,
+    seconds,
+    speed,
+    maxStreak,
+    kanaStats,
+  ]);
 
   return {
     question,
     input,
     onInput,
     correct,
+    wrong,
     skipped,
-    mistakes,
-    answered,
     total,
     seconds,
     speed,
     isFinished,
-    isError,
+    isError: flashing,
+    result,
     skip,
     finish,
     reset,

@@ -11,6 +11,11 @@ export interface TypingSettings {
   rows: KanaRow[];
   script: TypingScript;
   length: TypingLength;
+  /**
+   * Unlimited-only: when true, the first error ends the round immediately
+   * (a survival mode). Forced to false for finite lengths.
+   */
+  suddenDeath: boolean;
 }
 
 export const TYPING_LENGTHS: TypingLength[] = [10, 25, 50, "unlimited"];
@@ -19,4 +24,5 @@ export const DEFAULT_TYPING_SETTINGS: TypingSettings = {
   rows: BASIC_ROWS,
   script: "hiragana",
   length: 25,
+  suddenDeath: false,
 };
