@@ -32,7 +32,7 @@ export interface MemoryGameState {
  */
 export function useMemoryGame(settings: MemorySettings): MemoryGameState {
   const [deck, setDeck] = React.useState<MemoryCard[]>(() =>
-    buildDeck(settings.pairType, settings.pairs, settings.groups),
+    buildDeck(settings.pairType, settings.pairs, settings.rows),
   );
   const [matched, setMatched] = React.useState<Set<string>>(() => new Set());
   const [flipped, setFlipped] = React.useState<string[]>([]);
@@ -52,13 +52,13 @@ export function useMemoryGame(settings: MemorySettings): MemoryGameState {
   const reset = React.useCallback(() => {
     window.clearTimeout(flipBackTimer.current);
     flippedRef.current = [];
-    setDeck(buildDeck(settings.pairType, settings.pairs, settings.groups));
+    setDeck(buildDeck(settings.pairType, settings.pairs, settings.rows));
     setMatched(new Set());
     setFlipped([]);
     setMoves(0);
     setSeconds(0);
     setStarted(false);
-  }, [settings.pairType, settings.pairs, settings.groups]);
+  }, [settings.pairType, settings.pairs, settings.rows]);
 
   // clock: ticks while a game is in progress
   React.useEffect(() => {

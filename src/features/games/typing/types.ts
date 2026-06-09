@@ -1,4 +1,4 @@
-import type { KanaGroup } from "@/data/kana";
+import { type KanaRow, BASIC_ROWS } from "@/data/kana";
 
 /** Which script the kana prompt is shown in. */
 export type TypingScript = "hiragana" | "katakana" | "both";
@@ -7,8 +7,8 @@ export type TypingScript = "hiragana" | "katakana" | "both";
 export type TypingLength = 10 | 25 | 50 | "unlimited";
 
 export interface TypingSettings {
-  /** Which kana sets to draw from. At least one is always selected. */
-  groups: KanaGroup[];
+  /** Which kana rows to draw from. At least one is always selected. */
+  rows: KanaRow[];
   script: TypingScript;
   length: TypingLength;
 }
@@ -16,7 +16,7 @@ export interface TypingSettings {
 export const TYPING_LENGTHS: TypingLength[] = [10, 25, 50, "unlimited"];
 
 export const DEFAULT_TYPING_SETTINGS: TypingSettings = {
-  groups: ["basic"],
+  rows: BASIC_ROWS,
   script: "hiragana",
   length: 25,
 };

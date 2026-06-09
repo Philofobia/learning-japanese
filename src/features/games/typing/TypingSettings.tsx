@@ -4,7 +4,7 @@ import { ArrowLeft, Infinity as InfinityIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { OptionPill } from "@/components/ui/option-pill";
-import { KanaGroupPicker } from "@/features/games/_shared/KanaGroupPicker";
+import { KanaRowPicker } from "@/features/games/_shared/KanaRowPicker";
 import { useTranslation } from "@/i18n/LanguageProvider";
 import type { TranslationKey } from "@/i18n/translations";
 
@@ -50,9 +50,9 @@ export function TypingSettingsScreen({ onStart, onBack }: TypingSettingsProps) {
       <Card className="mt-8">
         <CardContent className="space-y-8 p-6">
           {/* character sets */}
-          <KanaGroupPicker
-            value={settings.groups}
-            onChange={(groups) => setSettings((s) => ({ ...s, groups }))}
+          <KanaRowPicker
+            value={settings.rows}
+            onChange={(rows) => setSettings((s) => ({ ...s, rows }))}
           />
 
           {/* script */}

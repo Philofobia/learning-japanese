@@ -122,7 +122,7 @@ export function TypingPlay({ settings, onChangeSettings, onExit }: TypingPlayPro
             {t("typing.action.skip")}
           </Button>
           {game.total === null && (
-            <Button variant="secondary" size="sm" onClick={game.finish}>
+            <Button size="sm" onClick={game.finish}>
               <Flag className="h-4 w-4" />
               {t("typing.action.finish")}
             </Button>

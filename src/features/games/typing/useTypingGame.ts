@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { kanaInGroups, type Kana } from "@/data/kana";
+import { kanaInRows, type Kana } from "@/data/kana";
 
 import { isCorrect, isPrefixOfAnswer } from "./romaji";
 import type { TypingSettings } from "./types";
@@ -32,7 +32,7 @@ export interface TypingGameState {
 }
 
 export function useTypingGame(settings: TypingSettings): TypingGameState {
-  const pool = React.useMemo(() => kanaInGroups(settings.groups), [settings.groups]);
+  const pool = React.useMemo(() => kanaInRows(settings.rows), [settings.rows]);
 
   const total = settings.length === "unlimited" ? null : settings.length;
 
@@ -62,7 +62,6 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
   const [skipped, setSkipped] = React.useState(0);
   const [mistakes, setMistakes] = React.useState(0);
   const [seconds, setSeconds] = React.useState(0);
-  const [started, setStarted] = React.useState(false);
   const [isFinished, setIsFinished] = React.useState(false);
 
   // tracks whether the previous keystroke had already left the "valid prefix"
@@ -81,16 +80,15 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
     setSkipped(0);
     setMistakes(0);
     setSeconds(0);
-    setStarted(false);
     setIsFinished(false);
   }, [pickQuestion]);
 
-  // timer ticks while playing
+  // timer ticks from when the round loads until it finishes
   React.useEffect(() => {
-    if (!started || isFinished) return;
+    if (isFinished) return;
     const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(id);
-  }, [started, isFinished]);
+  }, [isFinished]);
 
   const advance = React.useCallback(
     (nextAnswered: number, prevRomaji: string) => {
@@ -109,7 +107,6 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
   const onInput = React.useCallback(
     (value: string) => {
       if (isFinished || !question) return;
-      setStarted(true);
 
       if (isCorrect(question.kana, value)) {
         const nextCorrect = correct + 1;
@@ -132,7 +129,6 @@ export function useTypingGame(settings: TypingSettings): TypingGameState {
 
   const skip = React.useCallback(() => {
     if (isFinished || !question) return;
-    setStarted(true);
     const nextSkipped = skipped + 1;
     setSkipped(nextSkipped);
     advance(correct + nextSkipped, question.kana.romaji);

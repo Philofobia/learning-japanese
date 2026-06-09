@@ -1,4 +1,4 @@
-import { kanaInGroups, type Kana, type KanaGroup, type Script } from "@/data/kana";
+import { kanaInRows, type Kana, type KanaRow, type Script } from "@/data/kana";
 
 import type { MemoryCard, PairType } from "./types";
 
@@ -36,7 +36,7 @@ function scriptsForPair(pairType: PairType): [Script, Script] {
 }
 
 /**
- * Build a shuffled deck: `pairs` random kana drawn from the selected groups,
+ * Build a shuffled deck: `pairs` random kana drawn from the selected rows,
  * each turned into two cards whose scripts depend on the pair type. Cards that
  * share a `romaji` form a match. If fewer kana are available than requested,
  * the deck simply uses what's there.
@@ -44,9 +44,9 @@ function scriptsForPair(pairType: PairType): [Script, Script] {
 export function buildDeck(
   pairType: PairType,
   pairs: number,
-  groups: KanaGroup[],
+  rows: KanaRow[],
 ): MemoryCard[] {
-  const pool = kanaInGroups(groups);
+  const pool = kanaInRows(rows);
   const chosen = shuffle(pool).slice(0, pairs);
 
   const cards: MemoryCard[] = chosen.flatMap((kana) => {

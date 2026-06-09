@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { OptionPill } from "@/components/ui/option-pill";
 import { RadioGroup, RadioCard } from "@/components/ui/radio-group";
-import { KanaGroupPicker } from "@/features/games/_shared/KanaGroupPicker";
+import { KanaRowPicker } from "@/features/games/_shared/KanaRowPicker";
 import { useTranslation } from "@/i18n/LanguageProvider";
 import type { TranslationKey } from "@/i18n/translations";
 
@@ -78,9 +78,9 @@ export function MemorySettingsScreen({ onStart, onBack }: MemorySettingsProps) {
           </fieldset>
 
           {/* character sets */}
-          <KanaGroupPicker
-            value={settings.groups}
-            onChange={(groups) => setSettings((s) => ({ ...s, groups }))}
+          <KanaRowPicker
+            value={settings.rows}
+            onChange={(rows) => setSettings((s) => ({ ...s, rows }))}
           />
 
           {/* board size */}

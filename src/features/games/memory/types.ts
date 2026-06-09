@@ -1,4 +1,4 @@
-import type { KanaGroup, Script } from "@/data/kana";
+import { type KanaRow, type Script, BASIC_ROWS } from "@/data/kana";
 
 export type PairType =
   | "hiraKata"
@@ -13,8 +13,8 @@ export interface MemorySettings {
   pairType: PairType;
   /** Number of matching pairs on the board. */
   pairs: number;
-  /** Which kana sets to draw from. At least one is always selected. */
-  groups: KanaGroup[];
+  /** Which kana rows to draw from. At least one is always selected. */
+  rows: KanaRow[];
   mnemonic: MnemonicMode;
 }
 
@@ -38,6 +38,6 @@ export const PAIR_SIZES = [6, 8, 10, 12] as const;
 export const DEFAULT_SETTINGS: MemorySettings = {
   pairType: "hiraKata",
   pairs: 8,
-  groups: ["basic"],
+  rows: BASIC_ROWS,
   mnemonic: "full",
 };
